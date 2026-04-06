@@ -19,7 +19,7 @@ function mapBookingRow(row: {
   status: string
   created_at: Date
   confirmed_at: Date | null
-  payment_last4: string | null
+  card_suffix: string | null
 }): Booking {
   return {
     id: row.id,
@@ -30,7 +30,7 @@ function mapBookingRow(row: {
     status: row.status as Booking['status'],
     createdAt: row.created_at.toISOString(),
     confirmedAt: row.confirmed_at?.toISOString(),
-    paymentLast4: row.payment_last4 ?? undefined,
+    cardSuffix: row.card_suffix ?? undefined,
   }
 }
 
@@ -101,7 +101,7 @@ export class BookingsService {
 
   async listForUser(userEmail: string): Promise<Booking[]> {
     const result = await pool.query(
-      `SELECT id, event_id, quantity, user_email, total_price, status, created_at, confirmed_at, payment_last4
+      `SELECT id, event_id, quantity, user_email, total_price, status, created_at, confirmed_at, card_suffix
        FROM bookings
        WHERE lower(user_email) = lower($1)
        ORDER BY created_at DESC`,
@@ -110,15 +110,8 @@ export class BookingsService {
     return result.rows.map(mapBookingRow)
   }
 
-  async confirm(
-    bookingId: string,
-    userEmail: string,
-    paymentDetails?: { cardLast4?: string },
-  ) {
+  async confirm(bookingId: string, userEmail: string) {
     const email = userEmail.toLowerCase()
-    const last4Raw = paymentDetails?.cardLast4?.replace(/\D/g, '').slice(-4)
-    const paymentLast4 =
-      last4Raw && last4Raw.length === 4 ? last4Raw : null
 
     const existing = await pool.query<{
       user_email: string
@@ -139,10 +132,10 @@ export class BookingsService {
 
     const result = await pool.query(
       `UPDATE bookings
-       SET status = 'confirmed', confirmed_at = now(), payment_last4 = COALESCE($3, payment_last4)
+       SET status = 'confirmed', confirmed_at = now(), card_suffix = NULL
        WHERE id = $1 AND lower(user_email) = lower($2) AND status = 'reserved'
-       RETURNING id, event_id, quantity, user_email, total_price, status, created_at, confirmed_at, payment_last4`,
-      [bookingId, email, paymentLast4],
+       RETURNING id, event_id, quantity, user_email, total_price, status, created_at, confirmed_at, card_suffix`,
+      [bookingId, email],
     )
 
     const row = result.rows[0]

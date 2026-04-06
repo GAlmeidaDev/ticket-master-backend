@@ -7,5 +7,6 @@ export type Booking = {
   status: 'reserved' | 'confirmed'
   createdAt: string
   confirmedAt?: string
-  paymentLast4?: string
+  /** Last digits of masked card for display (e.g. from Stripe), optional */
+  cardSuffix?: string
 }

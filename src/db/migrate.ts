@@ -21,7 +21,7 @@ const statements = [
     status VARCHAR(16) NOT NULL CHECK (status IN ('reserved', 'confirmed')),
     created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
     confirmed_at TIMESTAMPTZ NULL,
-    payment_last4 VARCHAR(4) NULL
+    card_suffix VARCHAR(4) NULL
   )`,
   `CREATE INDEX IF NOT EXISTS idx_bookings_user_email ON bookings (lower(user_email))`,
   `CREATE TABLE IF NOT EXISTS users (
@@ -31,6 +31,15 @@ const statements = [
     name TEXT NOT NULL
   )`,
   `CREATE UNIQUE INDEX IF NOT EXISTS idx_users_email_lower ON users (lower(email))`,
+  `DO $$
+  BEGIN
+    IF EXISTS (
+      SELECT 1 FROM information_schema.columns
+      WHERE table_schema = 'public' AND table_name = 'bookings' AND column_name = 'payment_last4'
+    ) THEN
+      ALTER TABLE bookings RENAME COLUMN payment_last4 TO card_suffix;
+    END IF;
+  END $$`,
 ]
 
 const seedEvents = [

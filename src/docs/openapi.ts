@@ -207,7 +207,9 @@ export const openApiDocument = {
     '/bookings/confirm': {
       put: {
         tags: ['Bookings'],
-        summary: 'Confirm payment (mock Stripe)',
+        summary: 'Confirm payment (mock)',
+        description:
+          'Simulated checkout. In production use Stripe on the client; never send card numbers to this API.',
         security: [{ bearerAuth: [] }],
         requestBody: {
           required: true,
@@ -218,12 +220,6 @@ export const openApiDocument = {
                 required: ['bookingId'],
                 properties: {
                   bookingId: { type: 'string' },
-                  paymentDetails: {
-                    type: 'object',
-                    properties: {
-                      cardLast4: { type: 'string', example: '4242' },
-                    },
-                  },
                 },
               },
             },

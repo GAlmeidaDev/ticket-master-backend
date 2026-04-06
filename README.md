@@ -46,11 +46,12 @@ npm run dev
 }
 ```
 
-### Confirm payload
+### Confirm payload (mock — no card data)
 
 ```json
 {
-  "bookingId": "<uuid>",
-  "paymentDetails": { "cardLast4": "4242" }
+  "bookingId": "<uuid>"
 }
 ```
+
+With Stripe, the client confirms payment with Stripe.js; your backend only receives a payment intent ID or webhook, not PAN or typed “last 4” from a custom form.

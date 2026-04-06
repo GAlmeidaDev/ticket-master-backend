@@ -59,9 +59,6 @@ export async function listBookings(_req: Request, res: Response) {
 
 type ConfirmBody = {
   bookingId?: string
-  paymentDetails?: {
-    cardLast4?: string
-  }
 }
 
 export async function confirmBooking(req: Request, res: Response) {
@@ -76,11 +73,7 @@ export async function confirmBooking(req: Request, res: Response) {
     return res.status(400).json({ message: 'bookingId is required' })
   }
 
-  const result = await bookingsService.confirm(
-    bookingId,
-    userEmail,
-    body.paymentDetails,
-  )
+  const result = await bookingsService.confirm(bookingId, userEmail)
 
   if (!result.ok) {
     if (result.reason === 'BOOKING_NOT_FOUND') {
