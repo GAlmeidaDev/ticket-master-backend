@@ -1,0 +1,16 @@
+{
+  "name": "ticket-master-backend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Backend API skeleton for Ticket Master",
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "build": "tsc -p tsconfig.json",
+    "start": "node dist/server.js",
+    "lint": "echo 'lint to be configured'"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
