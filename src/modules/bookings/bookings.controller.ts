@@ -4,18 +4,22 @@ import { bookingsService } from './bookings.service.js'
 type ReserveBody = {
   eventId?: string
   quantity?: number
-  userEmail?: string
 }
 
 export function createBooking(req: Request, res: Response) {
   const body = req.body as ReserveBody
   const eventId = body.eventId?.trim()
   const quantity = body.quantity
-  const userEmail = body.userEmail?.trim().toLowerCase()
+  const userEmail = (res.locals.user?.email as string | undefined)?.toLowerCase()
 
-  if (!eventId || !userEmail || typeof quantity !== 'number') {
+  if (!eventId || typeof quantity !== 'number') {
     return res.status(400).json({
-      message: 'eventId, quantity and userEmail are required',
+      message: 'eventId and quantity are required',
+    })
+  }
+  if (!userEmail) {
+    return res.status(401).json({
+      message: 'Unauthorized',
     })
   }
 
@@ -41,8 +45,49 @@ export function createBooking(req: Request, res: Response) {
 }
 
 export function listBookings(_req: Request, res: Response) {
+  const userEmail = res.locals.user?.email as string | undefined
+  if (!userEmail) {
+    return res.status(401).json({ message: 'Unauthorized' })
+  }
+
+  const items = bookingsService.listForUser(userEmail)
   return res.json({
-    total: bookingsService.list().length,
-    items: bookingsService.list(),
+    total: items.length,
+    items,
   })
+}
+
+type ConfirmBody = {
+  bookingId?: string
+  paymentDetails?: {
+    cardLast4?: string
+  }
+}
+
+export function confirmBooking(req: Request, res: Response) {
+  const userEmail = res.locals.user?.email as string | undefined
+  if (!userEmail) {
+    return res.status(401).json({ message: 'Unauthorized' })
+  }
+
+  const body = req.body as ConfirmBody
+  const bookingId = body.bookingId?.trim()
+  if (!bookingId) {
+    return res.status(400).json({ message: 'bookingId is required' })
+  }
+
+  const result = bookingsService.confirm(
+    bookingId,
+    userEmail,
+    body.paymentDetails,
+  )
+
+  if (!result.ok) {
+    if (result.reason === 'BOOKING_NOT_FOUND') {
+      return res.status(404).json({ message: 'Booking not found' })
+    }
+    return res.status(409).json({ message: 'Booking already confirmed' })
+  }
+
+  return res.json(result.booking)
 }

@@ -1,7 +1,13 @@
 import { Router } from 'express'
-import { createBooking, listBookings } from './bookings.controller.js'
+import {
+  confirmBooking,
+  createBooking,
+  listBookings,
+} from './bookings.controller.js'
+import { requireAuth } from '../auth/auth.middleware.js'
 
 export const bookingRoutes = Router()
 
-bookingRoutes.get('/', listBookings)
-bookingRoutes.post('/reserve', createBooking)
+bookingRoutes.get('/', requireAuth, listBookings)
+bookingRoutes.post('/reserve', requireAuth, createBooking)
+bookingRoutes.put('/confirm', requireAuth, confirmBooking)
