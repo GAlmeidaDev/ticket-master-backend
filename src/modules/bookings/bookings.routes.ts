@@ -1,8 +1,7 @@
-import { createBooking } from './bookings.controller.js'
+import { Router } from 'express'
+import { createBooking, listBookings } from './bookings.controller.js'
 
-export const bookingRoutes = {
-  basePath: '/bookings',
-  handlers: {
-    createBooking,
-  },
-}
+export const bookingRoutes = Router()
+
+bookingRoutes.get('/', listBookings)
+bookingRoutes.post('/reserve', createBooking)

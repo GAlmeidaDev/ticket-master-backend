@@ -1,13 +1,28 @@
 # ticket-master-backend
 
-Initial backend skeleton for Ticket Master.
+Initial backend with in-memory data for Ticket Master.
 
-## Goals
-- Keep backend in a separate repository
-- Prepare structure for modules: events, bookings, and search
-- Add health endpoint and route composition
+## Run
 
-## Next steps
-- Install dependencies
-- Implement API handlers
-- Add database integration
+```bash
+npm install
+npm run dev
+```
+
+## Endpoints
+
+- `GET /health`
+- `GET /events?q=rock`
+- `GET /events/:eventId`
+- `GET /bookings`
+- `POST /bookings/reserve`
+
+### Reserve payload
+
+```json
+{
+  "eventId": "evt-1",
+  "quantity": 2,
+  "userEmail": "user@example.com"
+}
+```

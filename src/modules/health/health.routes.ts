@@ -1,8 +1,6 @@
+import { Router } from 'express'
 import { getHealth } from './health.controller.js'
 
-export const healthRoutes = {
-  basePath: '/health',
-  handlers: {
-    getHealth,
-  },
-}
+export const healthRoutes = Router()
+
+healthRoutes.get('/', getHealth)

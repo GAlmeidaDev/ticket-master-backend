@@ -1,6 +1,8 @@
 import { buildApp } from './app.js'
+import { env } from './config/env.js'
 
 const app = buildApp()
 
-console.log('Starting backend skeleton:', app.name)
-console.log('Loaded route groups:', app.routes.map((route) => route.basePath))
+app.listen(env.PORT, () => {
+  console.log(`ticket-master-backend running on http://localhost:${env.PORT}`)
+})
