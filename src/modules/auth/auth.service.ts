@@ -1,37 +1,41 @@
 import { randomUUID } from 'node:crypto'
+import bcrypt from 'bcryptjs'
+import { pool } from '../../db/pool.js'
 
 type Session = {
   token: string
   email: string
+  name: string
   createdAt: string
 }
-
-const USERS = [
-  {
-    email: 'admin@ticketmaster.dev',
-    password: '123456',
-    name: 'Admin User',
-  },
-]
 
 export class AuthService {
   private readonly sessions = new Map<string, Session>()
 
-  login(email: string, password: string) {
-    const user = USERS.find(
-      (item) =>
-        item.email.toLowerCase() === email.toLowerCase() &&
-        item.password === password,
+  async login(email: string, password: string) {
+    const result = await pool.query<{
+      email: string
+      password_hash: string
+      name: string
+    }>(
+      `SELECT email, password_hash, name FROM users WHERE lower(email) = lower($1)`,
+      [email.trim()],
     )
 
-    if (!user) {
+    if (result.rowCount === 0) {
+      return { ok: false as const }
+    }
+
+    const row = result.rows[0]
+    if (!bcrypt.compareSync(password, row.password_hash)) {
       return { ok: false as const }
     }
 
     const token = randomUUID()
     this.sessions.set(token, {
       token,
-      email: user.email,
+      email: row.email.toLowerCase(),
+      name: row.name,
       createdAt: new Date().toISOString(),
     })
 
@@ -39,10 +43,34 @@ export class AuthService {
       ok: true as const,
       token,
       user: {
-        email: user.email,
-        name: user.name,
+        email: row.email,
+        name: row.name,
       },
     }
+  }
+
+  async register(email: string, password: string, name: string) {
+    if (password.length < 6) {
+      return { ok: false as const, reason: 'WEAK_PASSWORD' as const }
+    }
+
+    const hash = bcrypt.hashSync(password, 10)
+    const normalizedEmail = email.trim().toLowerCase()
+
+    try {
+      await pool.query(
+        `INSERT INTO users (email, password_hash, name) VALUES ($1, $2, $3)`,
+        [normalizedEmail, hash, name.trim()],
+      )
+    } catch (error: unknown) {
+      const code = error as { code?: string }
+      if (code.code === '23505') {
+        return { ok: false as const, reason: 'EMAIL_TAKEN' as const }
+      }
+      throw error
+    }
+
+    return this.login(normalizedEmail, password)
   }
 
   getUserByToken(token: string) {
@@ -53,6 +81,7 @@ export class AuthService {
 
     return {
       email: session.email,
+      name: session.name,
     }
   }
 }

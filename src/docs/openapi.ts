@@ -14,10 +14,38 @@ export const openApiDocument = {
   tags: [
     { name: 'Auth' },
     { name: 'Health' },
+    { name: 'Search' },
     { name: 'Events' },
     { name: 'Bookings' },
   ],
   paths: {
+    '/auth/register': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Register and receive bearer token',
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['email', 'password', 'name'],
+                properties: {
+                  email: { type: 'string', format: 'email' },
+                  password: { type: 'string', minLength: 6 },
+                  name: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '201': { description: 'Registered and authenticated' },
+          '400': { description: 'Invalid payload' },
+          '409': { description: 'Email already registered' },
+        },
+      },
+    },
     '/auth/login': {
       post: {
         tags: ['Auth'],
@@ -60,8 +88,43 @@ export const openApiDocument = {
         summary: 'Health check',
         responses: {
           '200': {
-            description: 'Service is healthy',
+            description: 'Service is healthy; includes database connectivity',
           },
+        },
+      },
+    },
+    '/search': {
+      get: {
+        tags: ['Search'],
+        summary: 'Search events (gateway-style filters)',
+        parameters: [
+          {
+            in: 'query',
+            name: 'term',
+            schema: { type: 'string' },
+            description: 'Text in title or genre',
+          },
+          {
+            in: 'query',
+            name: 'location',
+            schema: { type: 'string' },
+            description: 'City or venue',
+          },
+          {
+            in: 'query',
+            name: 'type',
+            schema: { type: 'string' },
+            description: 'Genre filter',
+          },
+          {
+            in: 'query',
+            name: 'date',
+            schema: { type: 'string', format: 'date' },
+            description: 'Exact event date YYYY-MM-DD',
+          },
+        ],
+        responses: {
+          '200': { description: 'Partial event list' },
         },
       },
     },

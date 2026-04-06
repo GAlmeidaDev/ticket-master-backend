@@ -1,10 +1,10 @@
 import type { Request, Response } from 'express'
 import { eventsService } from './events.service.js'
 
-export function listEvents(req: Request, res: Response) {
+export async function listEvents(req: Request, res: Response) {
   const qParam = req.query.q
   const q = typeof qParam === 'string' ? qParam : undefined
-  const events = eventsService.list(q)
+  const events = await eventsService.list(q)
 
   return res.json({
     total: events.length,
@@ -12,10 +12,10 @@ export function listEvents(req: Request, res: Response) {
   })
 }
 
-export function getEventById(req: Request, res: Response) {
+export async function getEventById(req: Request, res: Response) {
   const eventIdParam = req.params.eventId
   const eventId = Array.isArray(eventIdParam) ? eventIdParam[0] : eventIdParam
-  const event = eventId ? eventsService.findById(eventId) : undefined
+  const event = eventId ? await eventsService.findById(eventId) : undefined
 
   if (!event) {
     return res.status(404).json({

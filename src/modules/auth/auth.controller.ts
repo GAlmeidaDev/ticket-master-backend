@@ -6,7 +6,7 @@ type LoginBody = {
   password?: string
 }
 
-export function login(req: Request, res: Response) {
+export async function login(req: Request, res: Response) {
   const body = req.body as LoginBody
   const email = body.email?.trim()
   const password = body.password?.trim()
@@ -17,7 +17,7 @@ export function login(req: Request, res: Response) {
     })
   }
 
-  const result = authService.login(email, password)
+  const result = await authService.login(email, password)
   if (!result.ok) {
     return res.status(401).json({
       message: 'Invalid credentials',
@@ -27,8 +27,38 @@ export function login(req: Request, res: Response) {
   return res.json(result)
 }
 
+type RegisterBody = {
+  email?: string
+  password?: string
+  name?: string
+}
+
+export async function register(req: Request, res: Response) {
+  const body = req.body as RegisterBody
+  const email = body.email?.trim()
+  const password = body.password?.trim()
+  const name = body.name?.trim()
+
+  if (!email || !password || !name) {
+    return res.status(400).json({
+      message: 'email, password and name are required',
+    })
+  }
+
+  const result = await authService.register(email, password, name)
+  if (!result.ok) {
+    const reason = 'reason' in result ? result.reason : undefined
+    if (reason === 'EMAIL_TAKEN') {
+      return res.status(409).json({ message: 'Email already registered' })
+    }
+    return res.status(400).json({ message: 'Password must be at least 6 characters' })
+  }
+
+  return res.status(201).json(result)
+}
+
 export function me(req: Request, res: Response) {
-  const user = res.locals.user as { email: string } | undefined
+  const user = res.locals.user as { email: string; name: string } | undefined
 
   if (!user) {
     return res.status(401).json({

@@ -6,7 +6,7 @@ type ReserveBody = {
   quantity?: number
 }
 
-export function createBooking(req: Request, res: Response) {
+export async function createBooking(req: Request, res: Response) {
   const body = req.body as ReserveBody
   const eventId = body.eventId?.trim()
   const quantity = body.quantity
@@ -23,7 +23,7 @@ export function createBooking(req: Request, res: Response) {
     })
   }
 
-  const result = bookingsService.create({
+  const result = await bookingsService.create({
     eventId,
     quantity,
     userEmail,
@@ -44,13 +44,13 @@ export function createBooking(req: Request, res: Response) {
   return res.status(201).json(result.booking)
 }
 
-export function listBookings(_req: Request, res: Response) {
+export async function listBookings(_req: Request, res: Response) {
   const userEmail = res.locals.user?.email as string | undefined
   if (!userEmail) {
     return res.status(401).json({ message: 'Unauthorized' })
   }
 
-  const items = bookingsService.listForUser(userEmail)
+  const items = await bookingsService.listForUser(userEmail)
   return res.json({
     total: items.length,
     items,
@@ -64,7 +64,7 @@ type ConfirmBody = {
   }
 }
 
-export function confirmBooking(req: Request, res: Response) {
+export async function confirmBooking(req: Request, res: Response) {
   const userEmail = res.locals.user?.email as string | undefined
   if (!userEmail) {
     return res.status(401).json({ message: 'Unauthorized' })
@@ -76,7 +76,7 @@ export function confirmBooking(req: Request, res: Response) {
     return res.status(400).json({ message: 'bookingId is required' })
   }
 
-  const result = bookingsService.confirm(
+  const result = await bookingsService.confirm(
     bookingId,
     userEmail,
     body.paymentDetails,
