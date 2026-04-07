@@ -10,3 +10,8 @@ export type EventItem = {
   lowestPrice: number
   availableTickets: number
 }
+
+export type EventSeat = {
+  label: string
+  status: 'available' | 'reserved' | 'confirmed'
+}

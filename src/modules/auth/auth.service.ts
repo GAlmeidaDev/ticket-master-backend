@@ -84,6 +84,10 @@ export class AuthService {
       name: session.name,
     }
   }
+
+  revokeToken(token: string) {
+    this.sessions.delete(token)
+  }
 }
 
 export const authService = new AuthService()

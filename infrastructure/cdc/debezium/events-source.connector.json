@@ -1,0 +1,26 @@
+{
+  "name": "events-postgres-source",
+  "config": {
+    "connector.class": "io.debezium.connector.postgresql.PostgresConnector",
+    "database.hostname": "postgres",
+    "database.port": "5432",
+    "database.user": "ticketmaster",
+    "database.password": "ticketmaster",
+    "database.dbname": "ticketmaster",
+    "plugin.name": "pgoutput",
+    "topic.prefix": "ticketmaster",
+    "schema.include.list": "public",
+    "table.include.list": "public.events",
+    "slot.name": "debezium_events_slot",
+    "publication.autocreate.mode": "filtered",
+    "tombstones.on.delete": "false",
+    "transforms": "unwrap",
+    "transforms.unwrap.type": "io.debezium.transforms.ExtractNewRecordState",
+    "transforms.unwrap.drop.tombstones": "true",
+    "transforms.unwrap.delete.handling.mode": "rewrite",
+    "key.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "key.converter.schemas.enable": "false",
+    "value.converter": "org.apache.kafka.connect.json.JsonConverter",
+    "value.converter.schemas.enable": "false"
+  }
+}

@@ -82,6 +82,17 @@ export const openApiDocument = {
         },
       },
     },
+    '/auth/logout': {
+      post: {
+        tags: ['Auth'],
+        summary: 'Invalidate current session token',
+        security: [{ bearerAuth: [] }],
+        responses: {
+          '204': { description: 'Logged out' },
+          '401': { description: 'Unauthorized' },
+        },
+      },
+    },
     '/health': {
       get: {
         tags: ['Health'],
@@ -122,6 +133,18 @@ export const openApiDocument = {
             schema: { type: 'string', format: 'date' },
             description: 'Exact event date YYYY-MM-DD',
           },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+            description: 'Page size',
+          },
+          {
+            in: 'query',
+            name: 'offset',
+            schema: { type: 'integer', minimum: 0, default: 0 },
+            description: 'Skip rows',
+          },
         ],
         responses: {
           '200': { description: 'Partial event list' },
@@ -139,6 +162,16 @@ export const openApiDocument = {
             schema: { type: 'string' },
             required: false,
             description: 'Text search by title, city, venue or genre',
+          },
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+          },
+          {
+            in: 'query',
+            name: 'offset',
+            schema: { type: 'integer', minimum: 0, default: 0 },
           },
         ],
         responses: {
@@ -171,6 +204,18 @@ export const openApiDocument = {
         tags: ['Bookings'],
         summary: 'List bookings',
         security: [{ bearerAuth: [] }],
+        parameters: [
+          {
+            in: 'query',
+            name: 'limit',
+            schema: { type: 'integer', minimum: 1, maximum: 100, default: 50 },
+          },
+          {
+            in: 'query',
+            name: 'offset',
+            schema: { type: 'integer', minimum: 0, default: 0 },
+          },
+        ],
         responses: {
           '200': { description: 'Bookings list' },
         },
@@ -230,6 +275,33 @@ export const openApiDocument = {
           '400': { description: 'Invalid payload' },
           '404': { description: 'Booking not found' },
           '409': { description: 'Already confirmed' },
+        },
+      },
+    },
+    '/bookings/cancel': {
+      post: {
+        tags: ['Bookings'],
+        summary: 'Cancel a reserved booking (releases tickets)',
+        security: [{ bearerAuth: [] }],
+        requestBody: {
+          required: true,
+          content: {
+            'application/json': {
+              schema: {
+                type: 'object',
+                required: ['bookingId'],
+                properties: {
+                  bookingId: { type: 'string' },
+                },
+              },
+            },
+          },
+        },
+        responses: {
+          '200': { description: 'Booking cancelled' },
+          '400': { description: 'Invalid payload' },
+          '404': { description: 'Booking not found' },
+          '409': { description: 'Not cancellable (e.g. already paid)' },
         },
       },
     },

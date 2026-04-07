@@ -57,6 +57,16 @@ export async function register(req: Request, res: Response) {
   return res.status(201).json(result)
 }
 
+export function logout(req: Request, res: Response) {
+  const token = res.locals.bearerToken as string | undefined
+  if (!token) {
+    return res.status(401).json({ message: 'Unauthorized' })
+  }
+
+  authService.revokeToken(token)
+  return res.status(204).send()
+}
+
 export function me(req: Request, res: Response) {
   const user = res.locals.user as { email: string; name: string } | undefined
 
