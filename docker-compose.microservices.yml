@@ -1,0 +1,122 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: ticket-master-postgres-ms
+    environment:
+      POSTGRES_USER: ticketmaster
+      POSTGRES_PASSWORD: ticketmaster
+      POSTGRES_DB: ticketmaster
+    ports:
+      - '5433:5432'
+    volumes:
+      - ticket-master-pgdata-ms:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U ticketmaster -d ticketmaster']
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  migrate-once:
+    build: .
+    container_name: ticket-master-migrate-once
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DATABASE_URL: postgresql://ticketmaster:ticketmaster@postgres:5432/ticketmaster
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176
+    command: npm run migrate:once
+    restart: 'no'
+
+  event-service:
+    build: .
+    container_name: ticket-master-event-service
+    depends_on:
+      migrate-once:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://ticketmaster:ticketmaster@postgres:5432/ticketmaster
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176
+      EVENT_SERVICE_PORT: 3001
+    command: npm run dev:event
+    ports:
+      - '3001:3001'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3001/health >/dev/null 2>&1']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  booking-service:
+    build: .
+    container_name: ticket-master-booking-service
+    depends_on:
+      migrate-once:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://ticketmaster:ticketmaster@postgres:5432/ticketmaster
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176
+      BOOKING_SERVICE_PORT: 3002
+    command: npm run dev:booking
+    ports:
+      - '3002:3002'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3002/health >/dev/null 2>&1']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  search-service:
+    build: .
+    container_name: ticket-master-search-service
+    depends_on:
+      migrate-once:
+        condition: service_completed_successfully
+    environment:
+      DATABASE_URL: postgresql://ticketmaster:ticketmaster@postgres:5432/ticketmaster
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176
+      SEARCH_SERVICE_PORT: 3003
+      USE_ELASTICSEARCH: 'true'
+      ELASTICSEARCH_URL: http://elasticsearch:9200
+      ELASTICSEARCH_INDEX_EVENTS: ticketmaster.public.events
+    command: npm run dev:search
+    ports:
+      - '3003:3003'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3003/health >/dev/null 2>&1']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+  api-gateway:
+    build: .
+    container_name: ticket-master-api-gateway
+    depends_on:
+      event-service:
+        condition: service_healthy
+      booking-service:
+        condition: service_healthy
+      search-service:
+        condition: service_healthy
+    environment:
+      ALLOWED_ORIGINS: http://localhost:5173,http://localhost:5174,http://localhost:5175,http://localhost:5176
+      API_GATEWAY_PORT: 3000
+      EVENT_SERVICE_URL: http://event-service:3001
+      BOOKING_SERVICE_URL: http://booking-service:3002
+      SEARCH_SERVICE_URL: http://search-service:3003
+    command: npm run dev:gateway
+    ports:
+      - '3000:3000'
+    healthcheck:
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:3000/health >/dev/null 2>&1']
+      interval: 10s
+      timeout: 3s
+      retries: 10
+    restart: unless-stopped
+
+volumes:
+  ticket-master-pgdata-ms:
